@@ -1,0 +1,143 @@
+import sqlite3
+
+def create_record():
+    try:
+        name = input("Enter name: ")
+        if any(ch.isdigit() for ch in name):
+            print("Name cannot contain numbers!")
+            return
+
+        try:
+            age = int(input("Enter age: "))
+            if age <= 0:
+                print("Age must be positive!")
+                return
+        except ValueError:
+            print("Age must be a number!")
+            return
+
+        email = input("Enter email: ")
+        if "@" not in email or "." not in email:
+            print("Invalid email format!")
+            return
+
+        with sqlite3.connect("Mero.db") as conn:
+            cursor = conn.cursor()
+            cursor.execute("INSERT INTO users (name, age, email) VALUES (?, ?, ?)", (name, age, email))
+            conn.commit()
+        print("Record inserted successfully!")
+    except Exception as e:
+        print("Error inserting record:", e)
+
+def read_records():
+    try:
+        with sqlite3.connect("Mero.db") as conn:
+            cursor = conn.cursor()
+            cursor.execute("SELECT * FROM users")
+            rows = cursor.fetchall()
+
+            if rows:
+                print("\n--- Users ---")
+                for row in rows:
+                    print(f"ID: {row[0]}, Name: {row[1]}, Age: {row[2]}, Email: {row[3]}")
+            else:
+                print("No records found.")
+    except Exception as e:
+        print("Error reading records:", e)
+
+def update_record():
+    try:
+        user_id = int(input("Enter user ID to update: "))
+
+        print("What do you want to update?")
+        print("1. Name")
+        print("2. Age")
+        choice = input("Enter choice (1 or 2): ")
+
+        with sqlite3.connect("Mero.db") as conn:
+            cursor = conn.cursor()
+
+            if choice == "1":
+                new_name = input("Enter new name: ")
+                if any(ch.isdigit() for ch in new_name):
+                    print("Name cannot contain numbers!")
+                    return
+                cursor.execute("UPDATE users SET name = ? WHERE id = ?", (new_name, user_id))
+
+            elif choice == "2":
+                try:
+                    new_age = int(input("Enter new age: "))
+                    if new_age <= 0:
+                        print("Age must be positive!")
+                        return
+                except ValueError:
+                    print("Age must be a number!")
+                    return
+                cursor.execute("UPDATE users SET age = ? WHERE id = ?", (new_age, user_id))
+
+            else:
+                print("Invalid choice!")
+                return
+
+            conn.commit()
+            if cursor.rowcount > 0:
+                print("Record updated successfully!")
+            else:
+                print("User ID not found.")
+
+    except Exception as e:
+        print("Error updating record:", e)
+
+def delete_record():
+    try:
+        user_id = int(input("Enter user ID to delete: "))
+        with sqlite3.connect("Mero.db") as conn:
+            cursor = conn.cursor()
+            cursor.execute("DELETE FROM users WHERE id = ?", (user_id,))
+            conn.commit()
+
+            if cursor.rowcount > 0:
+                print("Record deleted successfully!")
+            else:
+                print("User ID not found.")
+    except Exception as e:
+        print("Error deleting record:", e)
+
+def main():
+    with sqlite3.connect("Mero.db") as conn:
+        cursor = conn.cursor()
+        cursor.execute("""
+        CREATE TABLE IF NOT EXISTS users (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            age INTEGER,
+            email TEXT UNIQUE
+        )
+        """)
+        conn.commit()
+
+    while True:
+        print("\n=== Mero Database Manager ===")
+        print("1. Create Record")
+        print("2. Read Records")
+        print("3. Update Record")
+        print("4. Delete Record")
+        print("5. Exit")
+
+        choice = input("Enter your choice: ")
+
+        if choice == "1":
+            create_record()
+        elif choice == "2":
+            read_records()
+        elif choice == "3":
+            update_record()
+        elif choice == "4":
+            delete_record()
+        elif choice == "5":
+            print("Exiting program. Goodbye!")
+            break
+        else:
+            print("Invalid choice. Please try again.")
+
+main()
